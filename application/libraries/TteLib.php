@@ -1,7 +1,7 @@
 <?php 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class TteLib{
+class Ttelib{
     // ganti dg url api dan token sesuai di admin panel
     public $URL;
     public $USERNAME;
@@ -51,9 +51,9 @@ class TteLib{
         return $this->postCurl($url, $data, 'POST');
     }
 
-    // public function saveLog($data){
-    //     $this->tte->general->insert('t_log_tte', $data);
-    // }
+    public function saveLog($data){
+        $this->tte->general->insert('t_log_tte', $data);
+    }
 
     // function postCurl($url, $data, $method = "POST") {
     function postCurl($params) {
@@ -95,13 +95,13 @@ class TteLib{
 
         curl_close($curl);
 
-        // $this->saveLog([
-        //     'id_ref' => json_encode($id_ref),
-        //     'table_ref' => $table_ref,
-        //     'request' => $request_json,
-        //     'response' => $response,
-        //     'url' => $url
-        // ]);
+        $this->saveLog([
+            'id_ref' => json_encode($id_ref),
+            'table_ref' => $table_ref,
+            'request' => $request_json,
+            'response' => $response,
+            'url' => $url
+        ]);
 
         return $response;
     }
