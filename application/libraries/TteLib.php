@@ -22,6 +22,7 @@ class Ttelib{
         }
         
         $this->tte = &get_instance();
+        $this->tte->load->model('general/M_General', 'general');
     }
 
     public function hash(){
