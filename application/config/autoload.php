@@ -58,7 +58,7 @@ $autoload['packages'] = array();
 |
 |	$autoload['libraries'] = array('user_agent' => 'ua');
 */
-$autoload['libraries'] = array('session', 'General_library', 'ttelib');
+$autoload['libraries'] = array('session', 'general_library', 'ttelib');
 
 /*
 | -------------------------------------------------------------------
@@ -89,7 +89,7 @@ $autoload['drivers'] = array();
 |
 |	$autoload['helper'] = array('url', 'file');
 */
-$autoload['helper'] = array('form','url','General_helper');
+$autoload['helper'] = array('form','url','general_helper');
 
 /*
 | -------------------------------------------------------------------
