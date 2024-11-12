@@ -12,6 +12,7 @@ class C_Tte extends RestController
     public function fetch_post(){
         $params = ($this->post());
         // dd(($params['widget']['debug']));
-        echo ($this->ttelib->postCurl($params));
+        $response = ($this->ttelib->postCurl($params));
+        $this->response(200, json_encode($response));
     }
 }
