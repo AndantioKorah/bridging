@@ -15,8 +15,6 @@ class General_library
         $this->params = $this->nikita->session->userdata('params');
         $this->bios_serial_num = shell_exec('wmic bios get serialnumber 2>&1');
         date_default_timezone_set("Asia/Singapore");
-        $this->nikita->load->model('general/M_General', 'm_general');
-        $this->nikita->load->model('user/M_User', 'm_user');
         // dd(encrypt('nikita', DEVELOPER));
     }
 

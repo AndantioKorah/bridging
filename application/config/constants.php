@@ -98,19 +98,18 @@ define('KODE_TRANSAKSI_PEMBAYARAN', '02');
 define('KODE_TRANSAKSI_UANG_MUKA', '03');
 
 define('VERSION', 'Version 1.0');
-define('TITLES', 'YOSPAN');
-define('TITLES_LENGKAP', 'YOSPAN | Yapen Elektronik Sistem untuk Pendataan Aset Terintegrasi');
-define('TITLES_SECONDARY', 'Yapen Elektronik Sistem untuk Pendataan Aset Terintegrasi');
-define('PROGRAMMER_PHONE', '082115407812');
-define('COPYRIGHT', 'Copyright &copy; 2022, by <strong>NiKita TEAM</strong>');
-// define('COPYRIGHT', 'Copyright &copy; '.date('Y').' <strong>PATRA LAB</strong>');
+define('TITLES', 'BRIDGING');
+define('TITLES_LENGKAP', 'BRIDGING | BKPSDM');
+define('TITLES_SECONDARY', 'BRIDGING');
+define('PROGRAMMER_PHONE', '');
+define('COPYRIGHT', 'Copyright &copy; 2024, by <strong>BKPSDM TEAM</strong>');
 define('TRANSAKSI_TABLE_VIEW', 1);
 define('USE_PRINT', '0');
 define('URI_UPLOAD', './assets/'); //local with xampp
 define('DB_BACKUP_FOLDER', 'db/backup/'); //local with xampp
 define('DB_RESTORE_FOLDER', 'db/restore/'); //local with xampp
 
-define('DEVELOPER', 'nikita');
+define('DEVELOPER', 'bkpsdm');
 define('TELEGRAM_ID', '713399901');
 
 define('MARGIN_TOP_CETAKAN', '150px');

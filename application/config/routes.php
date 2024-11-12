@@ -59,13 +59,4 @@ $route['translate_uri_dashes'] = FALSE;
 $route['login'] = 'login/C_Login/login';
 $route['logout'] = 'login/C_Login/logout';
 
-
-// admin
-$route['welcome'] = 'login/C_Login/welcomePage';
-
-$route['master/opd'] = 'master/C_Master/masterOpd';
-$route['master/kib'] = 'master/C_Master/masterKib';
-$route['master/kib/parameter'] = 'master/C_Master/masterParameterKib';
-$route['master/jenis-barang'] = 'master/C_Master/masterJenisBarang';
-
-$route['aset/input'] = 'aset/C_Aset/inputAset';
+$route['ws/tte'] = 'ws/C_Tte/fetch';

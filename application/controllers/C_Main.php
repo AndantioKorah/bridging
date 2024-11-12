@@ -5,11 +5,11 @@ class C_Main extends CI_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->model('general/M_General', 'm_general');
-        $this->load->model('user/M_User', 'user');
+        $this->load->model('M_Main', 'main');
     }
 
     public function index(){
-        redirect('login');
+        dd('asd');
+        // redirect('login');
     }
 }
