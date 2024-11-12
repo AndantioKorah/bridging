@@ -13,6 +13,6 @@ class C_Tte extends RestController
         $params = ($this->post());
         // dd(($params['widget']['debug']));
         $response = ($this->ttelib->postCurl($params));
-        $this->response(200, json_encode($response));
+        $this->response(json_encode($response), 200);
     }
 }
