@@ -1,5 +1,5 @@
 <?php
-class General_library
+class general_library
 {
     protected $nikita;
     public $userLoggedIn;
