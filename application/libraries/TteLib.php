@@ -55,18 +55,18 @@ class TteLib{
     //     $this->tte->general->insert('t_log_tte', $data);
     // }
 
-    function postCurl($url, $data, $method = "POST") {
-        $id_ref = isset($data['id_ref']) ? $data['id_ref'] : 0;
-        unset($data['id_ref']);
+    // function postCurl($url, $data, $method = "POST") {
+    function postCurl($params) {
+        // $id_ref = isset($data['id_ref']) ? $data['id_ref'] : 0;
+        // unset($data['id_ref']);
         
-        $table_ref = isset($data['table_ref']) ? $data['table_ref'] : 0;
-        unset($data['table_ref']);
+        // $table_ref = isset($data['table_ref']) ? $data['table_ref'] : 0;
+        // unset($data['table_ref']);
         
-        $request_json = json_encode($data, JSON_UNESCAPED_SLASHES); 
+        $request_json = json_encode($params['data'], JSON_UNESCAPED_SLASHES); 
         
-        $hash = $this->hash();
         $curl = curl_init();
-        $url = $url;
+        $url = $params['url'];
         // dd(json_encode($data));
         curl_setopt_array($curl, array(
         CURLOPT_URL => $url,
@@ -77,11 +77,11 @@ class TteLib{
         CURLOPT_MAXREDIRS => 10,
         // CURLOPT_TIMEOUT => 20,
         // CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-        CURLOPT_CUSTOMREQUEST => $method,
+        CURLOPT_CUSTOMREQUEST => $params['method'],
         CURLOPT_POSTFIELDS => $request_json,
         CURLOPT_TIMEOUT => 50,
         // CURLOPT_HTTPAUTH => CURLAUTH_ANY,
-        CURLOPT_USERPWD => $hash['username'].":".$hash['password'],
+        CURLOPT_USERPWD => $params['username'].":".$params['password'],
         CURLOPT_HTTPHEADER => array(
                 "Content-Type: application/json; charset=utf-8",
             ),
