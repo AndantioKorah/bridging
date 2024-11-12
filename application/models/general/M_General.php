@@ -6,7 +6,7 @@
         public function __construct()
         {
             parent::__construct();
-            // $this->db = $this->load->database('main', true);
+            $this->db = $this->load->database('main', true);
             $this->bios_serial_num = shell_exec('wmic bios get serialnumber 2>&1');
         }
 
