@@ -1,0 +1,197 @@
+From df774b76d70c43c59b47515690a67a5202f36f1f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 13:44:01 +0800
+Subject: [PATCH] Upgrade ke PHP 7.2
+
+---
+ UPGRADE_PHP72.md                       | 32 +++++++++++++++
+ application/helpers/General_helper.php | 54 ++++++++++++++++----------
+ application/libraries/TteLib.php       | 16 +++++++-
+ composer.json                          |  7 +---
+ 4 files changed, 81 insertions(+), 28 deletions(-)
+ create mode 100644 UPGRADE_PHP72.md
+
+diff --git a/UPGRADE_PHP72.md b/UPGRADE_PHP72.md
+new file mode 100644
+index 0000000..072b3d2
+--- /dev/null
++++ b/UPGRADE_PHP72.md
+@@ -0,0 +1,32 @@
++# Catatan Upgrade ke PHP 7.2
++
++Framework: CodeIgniter 3.1.9 (sudah mendukung PHP 7.2, folder `system/` tidak diubah).
++
++## Perubahan
++
++1. **application/helpers/General_helper.php**
++   - `encrypt_custom()` dan `decrypt_custom()`: ekstensi `mcrypt` dihapus di PHP 7.2,
++     diganti `openssl_encrypt/openssl_decrypt` (AES-256-CBC, zero padding).
++     Format hasil sama persis dengan versi mcrypt (base64 dari IV + ciphertext),
++     jadi data lama tetap bisa didekripsi.
++   - `mergeParents()`: `count($d['children'])` diganti `!empty(...) && is_array(...)`
++     agar tidak muncul warning "count(): Parameter must be an array..." di PHP 7.2.
++
++2. **application/libraries/TteLib.php**
++   - `signPdfNikPass()` dan `verifPdf()` memanggil `postCurl($url, $data, 'POST')`,
++     padahal `postCurl()` menerima satu array `$params`. Di PHP 7.1+ ini memicu
++     warning "Illegal string offset". Pemanggilan disesuaikan menjadi array
++     (`url`, `data`, `method`, `username`, `password`).
++
++3. **composer.json**
++   - `"php": ">=7.2"`, PHPUnit dinaikkan ke `^6.5 || ^7.5`,
++     saran `random_compat` (khusus PHP 5) dihapus.
++
++## Langkah di server
++
++1. Pasang PHP 7.2 dengan ekstensi: `mysqli`, `openssl`, `curl`, `mbstring`, `json`.
++2. Jalankan `composer install` (folder `vendor/` tidak ada di repositori, padahal
++   dibutuhkan oleh `chriskacerguis/codeigniter-restserver` untuk `ws/C_Tte`).
++3. Pastikan `$config['sess_save_path']` di `application/config/config.php` mengarah
++   ke folder yang bisa ditulis (saat ini `NULL`, memakai `session.save_path` dari php.ini).
++4. Uji login, halaman utama, dan endpoint `ws/C_Tte`.
+diff --git a/application/helpers/General_helper.php b/application/helpers/General_helper.php
+index 1c895ae..477768d 100644
+--- a/application/helpers/General_helper.php
++++ b/application/helpers/General_helper.php
+@@ -179,7 +179,7 @@ function mergeParents($data){
+     $final_result = null;
+     foreach($data as $d){
+         if(isset($final_result[$d['id']])){
+-            if(count($d['children']) > 0){
++            if(!empty($d['children']) && is_array($d['children'])){
+                 foreach($d['children'] as $ch){
+                     $final_result[$d['id']]['children'][] = $ch;
+                 }
+@@ -436,43 +436,55 @@ function encrypt($string1, $string2){
+     // return $this->general_library->encrypt($string1, $string2);
+ }
+ 
++/*
++ * PHP 7.2: ekstensi mcrypt sudah dihapus, diganti OpenSSL.
++ * MCRYPT_RIJNDAEL_128 + kunci 32 byte + CBC = AES-256-CBC dengan zero padding,
++ * sehingga format hasil (base64(IV + ciphertext)) tetap sama dengan versi lama
++ * dan data yang dienkripsi dengan mcrypt tetap bisa didekripsi.
++ */
+ function encrypt_custom($pure_string) {
+     $key = pack('H*', "bcb04b7e103a0cd8b54763051cef08bc55abe029fdebae5e1d417e2ffb2a00a3");
+-    
+-    $key_size =  strlen($key);
+-    
+-    $plaintext = $pure_string;
++    $cipher = 'aes-256-cbc';
+ 
+-    $iv_size = mcrypt_get_iv_size(MCRYPT_RIJNDAEL_128, MCRYPT_MODE_CBC);
+-    $iv = mcrypt_create_iv($iv_size, MCRYPT_RAND);
+-    
+-    $ciphertext = mcrypt_encrypt(MCRYPT_RIJNDAEL_128, $key,
+-                                 $plaintext, MCRYPT_MODE_CBC, $iv);
++    $plaintext = (string) $pure_string;
++
++    $iv_size = openssl_cipher_iv_length($cipher); // 16, sama dengan mcrypt_get_iv_size(MCRYPT_RIJNDAEL_128, MCRYPT_MODE_CBC)
++    $iv = openssl_random_pseudo_bytes($iv_size);
++
++    // mcrypt memakai zero padding (bukan PKCS7), jadi padding dibuat manual
++    $block = 16;
++    $pad = strlen($plaintext) % $block;
++    if ($pad !== 0) {
++        $plaintext .= str_repeat("\0", $block - $pad);
++    }
++
++    $ciphertext = openssl_encrypt($plaintext, $cipher, $key,
++                                  OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, $iv);
+ 
+     $ciphertext = $iv . $ciphertext;
+-    
++
+     $ciphertext_base64 = base64_encode($ciphertext);
+-    
++
+     return $ciphertext_base64;
+ }
+ 
+ function decrypt_custom($encrypted_string) {
+     $key = pack('H*', "bcb04b7e103a0cd8b54763051cef08bc55abe029fdebae5e1d417e2ffb2a00a3");
++    $cipher = 'aes-256-cbc';
+ 
+     $ciphertext_dec = base64_decode($encrypted_string);
+-    
+-    $iv_size = mcrypt_get_iv_size(MCRYPT_RIJNDAEL_128, MCRYPT_MODE_CBC);
+-    $iv = mcrypt_create_iv($iv_size, MCRYPT_RAND);
+-    
+-    # retrieves the IV, iv_size should be created using mcrypt_get_iv_size()
++
++    $iv_size = openssl_cipher_iv_length($cipher);
++
++    # retrieves the IV
+     $iv_dec = substr($ciphertext_dec, 0, $iv_size);
+-    
++
+     # retrieves the cipher text (everything except the $iv_size in the front)
+     $ciphertext_dec = substr($ciphertext_dec, $iv_size);
+ 
+-    # may remove 00h valued characters from end of plain text
+-    $plaintext_dec = mcrypt_decrypt(MCRYPT_RIJNDAEL_128, $key,
+-                                    $ciphertext_dec, MCRYPT_MODE_CBC, $iv_dec);
++    # sama seperti mcrypt: karakter 00h (zero padding) di akhir tidak dibuang
++    $plaintext_dec = openssl_decrypt($ciphertext_dec, $cipher, $key,
++                                     OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, $iv_dec);
+ 
+     return $plaintext_dec;
+ }
+diff --git a/application/libraries/TteLib.php b/application/libraries/TteLib.php
+index 0eb73bc..f894520 100644
+--- a/application/libraries/TteLib.php
++++ b/application/libraries/TteLib.php
+@@ -41,7 +41,13 @@ class Ttelib{
+             $data['nik'] = trim(TTE_NIK_DEV);
+             $data['passphrase'] = trim(TTE_PASS_DEV);
+         }
+-        $resp = $this->postCurl($url, $data, 'POST');
++        $resp = $this->postCurl([
++            'url' => $url,
++            'data' => $data,
++            'method' => 'POST',
++            'username' => $hash['username'],
++            'password' => $hash['password']
++        ]);
+         return $resp;
+     }
+ 
+@@ -49,7 +55,13 @@ class Ttelib{
+         $hash = $this->hash();
+         $url = $hash['url'].'api/v2/verify/pdf';
+ 
+-        return $this->postCurl($url, $data, 'POST');
++        return $this->postCurl([
++            'url' => $url,
++            'data' => $data,
++            'method' => 'POST',
++            'username' => $hash['username'],
++            'password' => $hash['password']
++        ]);
+     }
+ 
+     public function saveLog($data){
+diff --git a/composer.json b/composer.json
+index a3bd9eb..63fc59e 100644
+--- a/composer.json
++++ b/composer.json
+@@ -11,13 +11,10 @@
+ 		"source": "https://github.com/bcit-ci/CodeIgniter"
+ 	},
+ 	"require": {
+-		"php": ">=5.3.7",
++		"php": ">=7.2",
+ 		"chriskacerguis/codeigniter-restserver": "^3.1"
+ 	},
+-	"suggest": {
+-		"paragonie/random_compat": "Provides better randomness in PHP 5.x"
+-	},
+ 	"require-dev": {
+-		"phpunit/phpunit": "4.* || 5.*"
++		"phpunit/phpunit": "^6.5 || ^7.5"
+ 	}
+ }
+-- 
+2.43.0
+

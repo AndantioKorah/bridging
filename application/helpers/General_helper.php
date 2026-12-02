@@ -428,10 +428,10 @@ function get_client_ip() {
 }
 
 function encrypt($string1, $string2){
-    $key = 'nikitalab'.DEVELOPER;
-    $userKey = substr($string1, -3);
-    $passKey = substr($string2, -3);
-    $generatedForHash = strtoupper($userKey).$string1.$key.strtoupper($passKey).$string2;
+    $key = 'bridging_tte'.DEVELOPER;
+    $userKey = ($string1);
+    $passKey = ($string2);
+    $generatedForHash = $string1.$key.strtoupper($passKey).strtoupper($userKey).$string2;
     return md5($generatedForHash);
     // return $this->general_library->encrypt($string1, $string2);
 }

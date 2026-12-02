@@ -90,7 +90,7 @@ define('DEVELOPMENT_MODE', '1');
 define('DB_HOST', 'localhost');
 define('DB_USERNAME', 'root');
 define('DB_PASSWORD', '');
-define('DB_NAME', 'db_lab');
+define('DB_NAME', 'db_bridiging');
 
 
 define('KODE_TRANSAKSI', '01');
@@ -110,7 +110,6 @@ define('DB_BACKUP_FOLDER', 'db/backup/'); //local with xampp
 define('DB_RESTORE_FOLDER', 'db/restore/'); //local with xampp
 
 define('DEVELOPER', 'bkpsdm');
-define('TELEGRAM_ID', '713399901');
 
 define('MARGIN_TOP_CETAKAN', '150px');
 define('PADDING_CETAKAN', '10px');
