@@ -41,7 +41,13 @@ class Ttelib{
             $data['nik'] = trim(TTE_NIK_DEV);
             $data['passphrase'] = trim(TTE_PASS_DEV);
         }
-        $resp = $this->postCurl($url, $data, 'POST');
+        $resp = $this->postCurl([
+            'url' => $url,
+            'data' => $data,
+            'method' => 'POST',
+            'username' => $hash['username'],
+            'password' => $hash['password']
+        ]);
         return $resp;
     }
 
@@ -49,7 +55,13 @@ class Ttelib{
         $hash = $this->hash();
         $url = $hash['url'].'api/v2/verify/pdf';
 
-        return $this->postCurl($url, $data, 'POST');
+        return $this->postCurl([
+            'url' => $url,
+            'data' => $data,
+            'method' => 'POST',
+            'username' => $hash['username'],
+            'password' => $hash['password']
+        ]);
     }
 
     public function saveLog($data){

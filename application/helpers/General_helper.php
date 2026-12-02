@@ -179,7 +179,7 @@ function mergeParents($data){
     $final_result = null;
     foreach($data as $d){
         if(isset($final_result[$d['id']])){
-            if(count($d['children']) > 0){
+            if(!empty($d['children']) && is_array($d['children'])){
                 foreach($d['children'] as $ch){
                     $final_result[$d['id']]['children'][] = $ch;
                 }
@@ -436,43 +436,55 @@ function encrypt($string1, $string2){
     // return $this->general_library->encrypt($string1, $string2);
 }
 
+/*
+ * PHP 7.2: ekstensi mcrypt sudah dihapus, diganti OpenSSL.
+ * MCRYPT_RIJNDAEL_128 + kunci 32 byte + CBC = AES-256-CBC dengan zero padding,
+ * sehingga format hasil (base64(IV + ciphertext)) tetap sama dengan versi lama
+ * dan data yang dienkripsi dengan mcrypt tetap bisa didekripsi.
+ */
 function encrypt_custom($pure_string) {
     $key = pack('H*', "bcb04b7e103a0cd8b54763051cef08bc55abe029fdebae5e1d417e2ffb2a00a3");
-    
-    $key_size =  strlen($key);
-    
-    $plaintext = $pure_string;
+    $cipher = 'aes-256-cbc';
 
-    $iv_size = mcrypt_get_iv_size(MCRYPT_RIJNDAEL_128, MCRYPT_MODE_CBC);
-    $iv = mcrypt_create_iv($iv_size, MCRYPT_RAND);
-    
-    $ciphertext = mcrypt_encrypt(MCRYPT_RIJNDAEL_128, $key,
-                                 $plaintext, MCRYPT_MODE_CBC, $iv);
+    $plaintext = (string) $pure_string;
+
+    $iv_size = openssl_cipher_iv_length($cipher); // 16, sama dengan mcrypt_get_iv_size(MCRYPT_RIJNDAEL_128, MCRYPT_MODE_CBC)
+    $iv = openssl_random_pseudo_bytes($iv_size);
+
+    // mcrypt memakai zero padding (bukan PKCS7), jadi padding dibuat manual
+    $block = 16;
+    $pad = strlen($plaintext) % $block;
+    if ($pad !== 0) {
+        $plaintext .= str_repeat("\0", $block - $pad);
+    }
+
+    $ciphertext = openssl_encrypt($plaintext, $cipher, $key,
+                                  OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, $iv);
 
     $ciphertext = $iv . $ciphertext;
-    
+
     $ciphertext_base64 = base64_encode($ciphertext);
-    
+
     return $ciphertext_base64;
 }
 
 function decrypt_custom($encrypted_string) {
     $key = pack('H*', "bcb04b7e103a0cd8b54763051cef08bc55abe029fdebae5e1d417e2ffb2a00a3");
+    $cipher = 'aes-256-cbc';
 
     $ciphertext_dec = base64_decode($encrypted_string);
-    
-    $iv_size = mcrypt_get_iv_size(MCRYPT_RIJNDAEL_128, MCRYPT_MODE_CBC);
-    $iv = mcrypt_create_iv($iv_size, MCRYPT_RAND);
-    
-    # retrieves the IV, iv_size should be created using mcrypt_get_iv_size()
+
+    $iv_size = openssl_cipher_iv_length($cipher);
+
+    # retrieves the IV
     $iv_dec = substr($ciphertext_dec, 0, $iv_size);
-    
+
     # retrieves the cipher text (everything except the $iv_size in the front)
     $ciphertext_dec = substr($ciphertext_dec, $iv_size);
 
-    # may remove 00h valued characters from end of plain text
-    $plaintext_dec = mcrypt_decrypt(MCRYPT_RIJNDAEL_128, $key,
-                                    $ciphertext_dec, MCRYPT_MODE_CBC, $iv_dec);
+    # sama seperti mcrypt: karakter 00h (zero padding) di akhir tidak dibuang
+    $plaintext_dec = openssl_decrypt($ciphertext_dec, $cipher, $key,
+                                     OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, $iv_dec);
 
     return $plaintext_dec;
 }
