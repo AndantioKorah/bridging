@@ -60,3 +60,25 @@ Di Windows tidak masalah, tetapi di Linux file tidak akan ditemukan:
 - `general_helper` → file `General_helper.php` (seharusnya `general_helper.php`)
 - `general_library` → file `General_Library.php` (seharusnya `General_library.php`)
 - `ttelib` → file `TteLib.php` (seharusnya `Ttelib.php`)
+
+---
+
+# Catatan Upgrade ke PHP 8.4
+
+Diterapkan setelah patch PHP 8. Hasilnya tetap berjalan di PHP 7.2 – 8.3.
+
+1. **`system/core/Exceptions.php`**: konstanta `E_STRICT` (dihapus di PHP 8.4) diganti
+   nilai angkanya `2048`. Inilah penyebab error
+   "Constant E_STRICT is deprecated since 8.4" di baris 77.
+2. **`index.php`, `index_bu.php`, `tests/Bootstrap.php`**: `~E_STRICT` dihapus dari
+   `error_reporting()` (di PHP 8 level ini sudah tidak dipakai).
+3. **`system/libraries/Session/Session.php`**: CodeIgniter tidak lagi mengubah
+   `session.sid_length` lewat `ini_set()` di PHP 8.4+, karena pengaturan itu deprecated.
+   Panjang session ID memakai bawaan PHP.
+4. **`system/database/drivers/mysqli/mysqli_driver.php`**: `mysqli::ping()` (deprecated
+   di 8.4) diganti `SELECT 1` pada fungsi `reconnect()` untuk PHP 8.4+.
+5. **`system/libraries/Encryption.php`**: parameter `array $params = NULL` diubah menjadi
+   `?array $params = NULL` (parameter nullable implisit deprecated di 8.4).
+
+Belum diubah: library XML-RPC CodeIgniter (`Xmlrpc.php`, `Xmlrpcs.php`) memakai
+`xml_set_object()` yang deprecated di 8.4, tetapi library itu tidak dipakai aplikasi ini.
