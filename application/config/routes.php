@@ -62,3 +62,4 @@ $route['logout'] = 'login/C_Login/logout';
 
 $route['ws/tte'] = 'ws/C_Tte/fetch';
 $route['ws/tte/sign-pdf-nik-pass'] = 'ws/C_Tte/signPdfNikPass';
+$route['ws/tte/verif-pdf'] = 'ws/C_Tte/verifPdf';

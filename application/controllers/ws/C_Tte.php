@@ -25,4 +25,10 @@ class C_Tte extends RestController
         $response = ($this->ttelib->signPdfNikPass($params));
         $this->response(json_decode($response), 200);
     }
+
+    public function verifPdf_post(){
+        $params = ($this->post());
+        $response = ($this->ttelib->verifPdf($params));
+        $this->response(json_decode($response), 200);
+    }
 }
