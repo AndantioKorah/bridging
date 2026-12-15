@@ -17,8 +17,8 @@ class Ttelib{
         $this->PASSWORD = DEV_TTE_PASSWORD;
         if($this->STATE == 'PROD'){
             $this->URL = PROD_URL_TTE;
-            $this->USERNAME = DEV_TTE_USERNAME;
-            $this->PASSWORD = DEV_TTE_PASSWORD;
+            $this->USERNAME = PROD_TTE_USERNAME;
+            $this->PASSWORD = PROD_TTE_PASSWORD;
         }
         
         $this->tte = &get_instance();
