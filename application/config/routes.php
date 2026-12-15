@@ -1,8 +1,9 @@
 <?php
-require_once 'tio.php';
-require_once 'laporan.php';
+require_once 'credentials.php';
 
 defined('BASEPATH') OR exit('No direct script access allowed');
+
+
 
 /*
 | -------------------------------------------------------------------------
@@ -60,3 +61,4 @@ $route['login'] = 'login/C_Login/login';
 $route['logout'] = 'login/C_Login/logout';
 
 $route['ws/tte'] = 'ws/C_Tte/fetch';
+$route['ws/tte/sign-pdf-nik-pass'] = 'ws/C_Tte/signPdfNikPass';

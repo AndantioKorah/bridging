@@ -1,5 +1,5 @@
 <?php
-class general_library
+class General_library
 {
     protected $nikita;
     public $userLoggedIn;
@@ -15,6 +15,7 @@ class general_library
         $this->params = $this->nikita->session->userdata('params');
         $this->bios_serial_num = shell_exec('wmic bios get serialnumber 2>&1');
         date_default_timezone_set("Asia/Singapore");
+        // dd(phpinfo());
         // dd(encrypt('nikita', DEVELOPER));
     }
 

@@ -1,0 +1,184 @@
+From 3019e2e23ed0e7728ec7c090bdb85aa19a128a2d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 9 Dec 2026 10:52:28 +0800
+Subject: [PATCH] Kompatibilitas PHP 8.4 (E_STRICT, session sid_length, mysqli
+ ping, nullable)
+
+---
+ UPGRADE_PHP.md                                | 22 +++++++++++++++++
+ index.php                                     |  4 ++--
+ index_bu.php                                  |  4 ++--
+ system/core/Exceptions.php                    |  2 +-
+ .../database/drivers/mysqli/mysqli_driver.php | 24 ++++++++++++++++++-
+ system/libraries/Encryption.php               |  4 ++--
+ system/libraries/Session/Session.php          |  4 +++-
+ tests/Bootstrap.php                           |  2 +-
+ 8 files changed, 56 insertions(+), 10 deletions(-)
+
+diff --git a/UPGRADE_PHP.md b/UPGRADE_PHP.md
+index 8893d06..45e1029 100644
+--- a/UPGRADE_PHP.md
++++ b/UPGRADE_PHP.md
+@@ -60,3 +60,25 @@ Di Windows tidak masalah, tetapi di Linux file tidak akan ditemukan:
+ - `general_helper` → file `General_helper.php` (seharusnya `general_helper.php`)
+ - `general_library` → file `General_Library.php` (seharusnya `General_library.php`)
+ - `ttelib` → file `TteLib.php` (seharusnya `Ttelib.php`)
++
++---
++
++# Catatan Upgrade ke PHP 8.4
++
++Diterapkan setelah patch PHP 8. Hasilnya tetap berjalan di PHP 7.2 – 8.3.
++
++1. **`system/core/Exceptions.php`**: konstanta `E_STRICT` (dihapus di PHP 8.4) diganti
++   nilai angkanya `2048`. Inilah penyebab error
++   "Constant E_STRICT is deprecated since 8.4" di baris 77.
++2. **`index.php`, `index_bu.php`, `tests/Bootstrap.php`**: `~E_STRICT` dihapus dari
++   `error_reporting()` (di PHP 8 level ini sudah tidak dipakai).
++3. **`system/libraries/Session/Session.php`**: CodeIgniter tidak lagi mengubah
++   `session.sid_length` lewat `ini_set()` di PHP 8.4+, karena pengaturan itu deprecated.
++   Panjang session ID memakai bawaan PHP.
++4. **`system/database/drivers/mysqli/mysqli_driver.php`**: `mysqli::ping()` (deprecated
++   di 8.4) diganti `SELECT 1` pada fungsi `reconnect()` untuk PHP 8.4+.
++5. **`system/libraries/Encryption.php`**: parameter `array $params = NULL` diubah menjadi
++   `?array $params = NULL` (parameter nullable implisit deprecated di 8.4).
++
++Belum diubah: library XML-RPC CodeIgniter (`Xmlrpc.php`, `Xmlrpcs.php`) memakai
++`xml_set_object()` yang deprecated di 8.4, tetapi library itu tidak dipakai aplikasi ini.
+diff --git a/index.php b/index.php
+index 195a0fe..9a0642c 100644
+--- a/index.php
++++ b/index.php
+@@ -77,11 +77,11 @@ switch (ENVIRONMENT)
+ 		ini_set('display_errors', 0);
+ 		if (version_compare(PHP_VERSION, '5.3', '>='))
+ 		{
+-			error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED & ~E_STRICT & ~E_USER_NOTICE & ~E_USER_DEPRECATED);
++			error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_NOTICE & ~E_USER_DEPRECATED);
+ 		}
+ 		else
+ 		{
+-			error_reporting(E_ALL & ~E_NOTICE & ~E_STRICT & ~E_USER_NOTICE);
++			error_reporting(E_ALL & ~E_NOTICE & ~E_USER_NOTICE);
+ 		}
+ 	break;
+ 
+diff --git a/index_bu.php b/index_bu.php
+index 126712c..b37ace4 100644
+--- a/index_bu.php
++++ b/index_bu.php
+@@ -76,11 +76,11 @@ switch (ENVIRONMENT)
+ 		ini_set('display_errors', 0);
+ 		if (version_compare(PHP_VERSION, '5.3', '>='))
+ 		{
+-			error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED & ~E_STRICT & ~E_USER_NOTICE & ~E_USER_DEPRECATED);
++			error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED & ~E_USER_NOTICE & ~E_USER_DEPRECATED);
+ 		}
+ 		else
+ 		{
+-			error_reporting(E_ALL & ~E_NOTICE & ~E_STRICT & ~E_USER_NOTICE);
++			error_reporting(E_ALL & ~E_NOTICE & ~E_USER_NOTICE);
+ 		}
+ 	break;
+ 
+diff --git a/system/core/Exceptions.php b/system/core/Exceptions.php
+index 898aa01..c1db093 100644
+--- a/system/core/Exceptions.php
++++ b/system/core/Exceptions.php
+@@ -74,7 +74,7 @@ class CI_Exceptions {
+ 		E_USER_ERROR		=>	'User Error',
+ 		E_USER_WARNING		=>	'User Warning',
+ 		E_USER_NOTICE		=>	'User Notice',
+-		E_STRICT		=>	'Runtime Notice'
++		2048			=>	'Runtime Notice' // E_STRICT (dihapus di PHP 8.4)
+ 	);
+ 
+ 	/**
+diff --git a/system/database/drivers/mysqli/mysqli_driver.php b/system/database/drivers/mysqli/mysqli_driver.php
+index f19e22a..8f581eb 100644
+--- a/system/database/drivers/mysqli/mysqli_driver.php
++++ b/system/database/drivers/mysqli/mysqli_driver.php
+@@ -242,7 +242,29 @@ class CI_DB_mysqli_driver extends CI_DB {
+ 	 */
+ 	public function reconnect()
+ 	{
+-		if ($this->conn_id !== FALSE && $this->conn_id->ping() === FALSE)
++		if ($this->conn_id === FALSE)
++		{
++			return;
++		}
++
++		// mysqli::ping() deprecated sejak PHP 8.4
++		if (is_php('8.4'))
++		{
++			try
++			{
++				$alive = (@$this->conn_id->query('SELECT 1') !== FALSE);
++			}
++			catch (Exception $e)
++			{
++				$alive = FALSE;
++			}
++		}
++		else
++		{
++			$alive = ($this->conn_id->ping() !== FALSE);
++		}
++
++		if ( ! $alive)
+ 		{
+ 			$this->conn_id = FALSE;
+ 		}
+diff --git a/system/libraries/Encryption.php b/system/libraries/Encryption.php
+index 852a680..65307b1 100644
+--- a/system/libraries/Encryption.php
++++ b/system/libraries/Encryption.php
+@@ -370,7 +370,7 @@ class CI_Encryption {
+ 	 * @param	array	$params	Input parameters
+ 	 * @return	string
+ 	 */
+-	public function encrypt($data, array $params = NULL)
++	public function encrypt($data, ?array $params = NULL)
+ 	{
+ 		if (($params = $this->_get_params($params)) === FALSE)
+ 		{
+@@ -505,7 +505,7 @@ class CI_Encryption {
+ 	 * @param	array	$params	Input parameters
+ 	 * @return	string
+ 	 */
+-	public function decrypt($data, array $params = NULL)
++	public function decrypt($data, ?array $params = NULL)
+ 	{
+ 		if (($params = $this->_get_params($params)) === FALSE)
+ 		{
+diff --git a/system/libraries/Session/Session.php b/system/libraries/Session/Session.php
+index f807c3f..32e4304 100644
+--- a/system/libraries/Session/Session.php
++++ b/system/libraries/Session/Session.php
+@@ -420,7 +420,9 @@ class CI_Session {
+ 		{
+ 			$bits_per_character = (int) ini_get('session.sid_bits_per_character');
+ 			$sid_length         = (int) ini_get('session.sid_length');
+-			if (($bits = $sid_length * $bits_per_character) < 160)
++			// PHP 8.4: session.sid_length & session.sid_bits_per_character deprecated,
++			// jadi nilainya tidak diubah lagi (pakai bawaan PHP)
++			if (PHP_VERSION_ID < 80400 && ($bits = $sid_length * $bits_per_character) < 160)
+ 			{
+ 				// Add as many more characters as necessary to reach at least 160 bits
+ 				$sid_length += (int) ceil((160 % $bits) / $bits_per_character);
+diff --git a/tests/Bootstrap.php b/tests/Bootstrap.php
+index b4e56bd..57eab7b 100644
+--- a/tests/Bootstrap.php
++++ b/tests/Bootstrap.php
+@@ -1,7 +1,7 @@
+ <?php
+ // Errors on full!
+ ini_set('display_errors', 1);
+-error_reporting(E_ALL | E_STRICT);
++error_reporting(E_ALL);
+ 
+ $dir = realpath(dirname(__FILE__));
+ 
+-- 
+2.43.0
+

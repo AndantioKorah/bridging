@@ -84,9 +84,9 @@ $query_builder = TRUE;
 // $database = DB_NAME;
 
 $hostname = 'localhost';
-$username = 'root';
-$password = '';
-$database = 'db_bridging';
+$username = 'adminbkpsdm';
+$password = 'BkpSdm@manad0SQl';
+$database = 'bkpsdmbridge';
 
 $db['default'] = array(
 	'dsn'	=> '',

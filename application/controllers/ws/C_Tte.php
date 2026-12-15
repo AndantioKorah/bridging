@@ -7,12 +7,22 @@ class C_Tte extends RestController
     public function __construct()
     {
         parent::__construct();
+
+        checkAllowedIps("TTE");
     }
 
     public function fetch_post(){
+        // $this->response(['ok' => true], 200);
+        // dd("");
         $params = ($this->post());
         // dd(($params['widget']['debug']));
         $response = ($this->ttelib->postCurl($params));
         $this->response(json_encode($response), 200);
+    }
+
+    public function signPdfNikPass_post(){
+        $params = ($this->post());
+        $response = ($this->ttelib->signPdfNikPass($params));
+        $this->response(json_decode($response), 200);
     }
 }

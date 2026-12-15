@@ -9,7 +9,7 @@ class C_Main extends CI_Controller
     }
 
     public function index(){
-        dd('asd');
+        dd('asdsadsadasd');
         // redirect('login');
     }
 }

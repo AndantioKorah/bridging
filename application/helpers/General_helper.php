@@ -2,7 +2,8 @@
 
 function dd($var)
 {
-    die(var_dump($var));
+    var_dump($var);
+    die;
 }
 
 function render($pageContent, $parent_active, $active, $data)
@@ -487,4 +488,75 @@ function decrypt_custom($encrypted_string) {
                                      OPENSSL_RAW_DATA | OPENSSL_ZERO_PADDING, $iv_dec);
 
     return $plaintext_dec;
+}
+
+function checkAllowedIps($feat = ""){
+    $CI = &get_instance();
+
+    // Daftar tidak ada / kosong -> tolak semua (lebih aman)
+    if (!defined('TTE_ALLOWED_IPS') || !is_array(TTE_ALLOWED_IPS) || empty(TTE_ALLOWED_IPS)) {
+        $CI->response(['code' => 403, 'error' => 'Not allowed'], 403);
+    }
+
+    $ipPemanggil  = $CI->input->ip_address();
+    // [BARU] Nama aplikasi pemanggil dari header X-Client-App
+    $appPemanggil = strtolower(trim((string) $CI->input->get_request_header('X-Client-App', TRUE)));
+
+    foreach (TTE_ALLOWED_IPS as $aturan) {
+        if (matchClient($ipPemanggil, $appPemanggil, trim($aturan))) {   // [BARU] matchClient
+            return; // diizinkan
+        }
+    }
+
+    log_message('error', 'Akses '.$feat.' ditolak dari IP: '.$ipPemanggil
+        .($appPemanggil !== '' ? ' (aplikasi: '.$appPemanggil.')' : ''));
+
+    $CI->response(['code' => 403, 'error' => 'Not allowed'], 403);
+}
+
+// [BARU] "203.175.10.90/siladen" -> IP harus 203.175.10.90 DAN header X-Client-App harus "siladen"
+function matchClient($ip, $app, $aturan){
+    if ($aturan === '') {
+        return false;
+    }
+
+    $bagian = explode('/', $aturan);
+
+    // Bagian terakhir berupa teks (bukan angka) = nama aplikasi
+    $appWajib = '';
+    if (count($bagian) > 1 && !ctype_digit(end($bagian))) {
+        $appWajib = strtolower(array_pop($bagian));
+    }
+
+    if ($appWajib !== '' && $app !== $appWajib) {
+        return false;
+    }
+
+    return matchIps($ip, implode('/', $bagian));
+}
+
+function matchIps($ip, $aturan){
+    if ($aturan === '') {
+        return false;
+    }
+
+    if (strpos($aturan, '/') === false) {
+        return $ip === $aturan;
+    }
+
+    list($jaringan, $prefix) = explode('/', $aturan, 2);
+    // [BARU] prefix wajib angka 1–32
+    if (!ctype_digit($prefix) || (int) $prefix < 1 || (int) $prefix > 32) {
+        log_message('error', 'Format IP di TTE_ALLOWED_IPS tidak valid: ' . $aturan);
+        return false;
+    }
+
+    $ipLong  = ip2long($ip);
+    $netLong = ip2long($jaringan);
+    if ($ipLong === false || $netLong === false) {
+        return false;
+    }
+
+    $mask = (~0 << (32 - (int) $prefix)) & 0xFFFFFFFF;
+    return ($ipLong & $mask) === ($netLong & $mask);
 }

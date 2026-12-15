@@ -11,14 +11,14 @@ class Ttelib{
 
     public function __construct()
     {
-        $this->STATE = "PROD"; //DEV = development, PROD = production
-        $this->URL = "103.186.201.237/";
-        $this->USERNAME = "esign";
-        $this->PASSWORD = "qwerty";
+        $this->STATE = "DEV"; //DEV = development, PROD = production
+        $this->URL = DEV_URL_TTE;
+        $this->USERNAME = DEV_TTE_USERNAME;
+        $this->PASSWORD = DEV_TTE_PASSWORD;
         if($this->STATE == 'PROD'){
-            $this->URL = "103.178.15.54/";
-            $this->USERNAME = "esign";
-            $this->PASSWORD = "qwerty";
+            $this->URL = PROD_URL_TTE;
+            $this->USERNAME = DEV_TTE_USERNAME;
+            $this->PASSWORD = DEV_TTE_PASSWORD;
         }
         
         $this->tte = &get_instance();
@@ -105,15 +105,17 @@ class Ttelib{
         if($err){
             $response = $err;
         }
-
-        curl_close($curl);
+        
+        // curl_close($curl);
 
         $this->saveLog([
             // 'id_ref' => json_encode($id_ref),
             // 'table_ref' => $table_ref,
             'request' => $request_json,
             'response' => $response,
-            'url' => $url
+            'url' => $url,
+            'url_bridging' => uri_string(),
+            'state' => $this->STATE,
         ]);
 
         return $response;
