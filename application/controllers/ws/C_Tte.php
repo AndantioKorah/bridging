@@ -25,7 +25,8 @@ class C_Tte extends CustomRestController
     public function signPdfNikPass_post(){
         $params = ($this->post());
         $response = ($this->ttelib->signPdfNikPass($params));
-        $this->response(json_decode($response), 200);
+        $resp = json_decode($response, true);
+        $this->response(json_decode($response), isset($resp['status']) ? $resp['status'] : 200);
     }
 
     public function verifPdf_post(){
@@ -37,6 +38,7 @@ class C_Tte extends CustomRestController
 
         $response = ($this->ttelib->verifPdf(['file' => $file]));
         
-        $this->response($response, 200);
+        $resp = json_decode($response, true);
+        $this->response($response, isset($resp['status']) ? $resp['status'] : 200);
     }
 }
