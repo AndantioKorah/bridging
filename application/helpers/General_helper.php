@@ -718,12 +718,15 @@ function matchIps($ip, $aturan){
 
 function logApi($data, $http_code){
     $CI =& get_instance();
+    $ip  = $CI->input->ip_address();
+    $app = trim((string) $CI->input->get_request_header('X-Client-App', FALSE));
+    $ipClient = ($app !== '') ? $ip . '/' . $app : $ip;   // mis. "203.175.10.90/siladen"
     try {
         $CI->load->model('general/M_General', 'm_general');
         $CI->m_general->insert('t_log_api', [
             'uri'        => $CI->uri->uri_string(),
             'method'     => $CI->input->method(),
-            'ip'         => $CI->input->ip_address(),
+            'ip'         => $ipClient,
             'headers'    => json_encode($CI->input->request_headers()),
             'request'    => json_encode(method_exists($CI, 'post') ? $CI->post() : $CI->input->post()),
             'response'   => is_string($data) ? $data : json_encode($data),
