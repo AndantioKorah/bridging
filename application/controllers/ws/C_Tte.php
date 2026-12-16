@@ -1,8 +1,8 @@
 <?php
 
-use chriskacerguis\RestServer\RestController;
+require_once APPPATH . 'libraries/CustomRestController.php';
 
-class C_Tte extends RestController
+class C_Tte extends CustomRestController
 {
     public $secretKey;    
 

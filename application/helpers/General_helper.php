@@ -715,3 +715,22 @@ function matchIps($ip, $aturan){
     $mask = (~0 << (32 - (int) $prefix)) & 0xFFFFFFFF;
     return ($ipLong & $mask) === ($netLong & $mask);
 }
+
+function logApi($data, $http_code){
+    $CI =& get_instance();
+    try {
+        $CI->load->model('general/M_General', 'm_general');
+        $CI->m_general->insert('t_log_api', [
+            'uri'        => $CI->uri->uri_string(),
+            'method'     => $CI->input->method(),
+            'ip'         => $CI->input->ip_address(),
+            'headers'    => json_encode($CI->input->request_headers()),
+            'request'    => json_encode(method_exists($CI, 'post') ? $CI->post() : $CI->input->post()),
+            'response'   => is_string($data) ? $data : json_encode($data),
+            'http_code'  => $http_code,
+            'created_date' => date('Y-m-d H:i:s'),
+        ]);
+    } catch (\Throwable $e) {
+        log_message('error', 'Gagal mencatat log API: ' . $e->getMessage());
+    }
+}

@@ -108,15 +108,15 @@ class Ttelib{
         
         // curl_close($curl);
 
-        $this->saveLog([
-            // 'id_ref' => json_encode($id_ref),
-            // 'table_ref' => $table_ref,
-            'request' => $request_json,
-            'response' => $response,
-            'url' => $url,
-            'url_bridging' => uri_string(),
-            'state' => $this->STATE,
-        ]);
+        // $this->saveLog([
+        //     // 'id_ref' => json_encode($id_ref),
+        //     // 'table_ref' => $table_ref,
+        //     'request' => $request_json,
+        //     'response' => $response,
+        //     'url' => $url,
+        //     'url_bridging' => uri_string(),
+        //     'state' => $this->STATE,
+        // ]);
 
         return $response;
     }
