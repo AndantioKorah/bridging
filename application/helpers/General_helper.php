@@ -92,6 +92,13 @@ function formatTextHasil($hasil_input, $nilai_normal){
     return $hasil_input;
 }
 
+function convertToBase64($path){
+    // if(file_exists($path)){
+        return (base64_encode(file_get_contents($path)));
+    // }
+    // return null;
+}
+
 function formatTextHasilNew($hasil_input, $nilai_normal, $satuan = ''){
    
     $hasil_input = trim($hasil_input);
@@ -490,6 +497,76 @@ function decrypt_custom($encrypted_string) {
     return $plaintext_dec;
 }
 
+function encryptData($plaintext, $publicKey)
+{
+    $cipher = 'AES-256-CBC';
+
+    // Turunkan dua kunci berbeda dari $publicKey: satu untuk enkripsi, satu untuk HMAC
+    $encKey = hash('sha256', 'enc' . $publicKey, true); // 32 byte (AES-256)
+    $macKey = hash('sha256', 'mac' . $publicKey, true);
+
+    // IV acak 16 byte (openssl_random_pseudo_bytes ada sejak PHP 5)
+    $iv = openssl_random_pseudo_bytes(16);
+
+    $ciphertext = openssl_encrypt(
+        (string) $plaintext,
+        $cipher,
+        $encKey,
+        OPENSSL_RAW_DATA, // hasil mentah, bukan base64 ganda
+        $iv
+    );
+    if ($ciphertext === false) {
+        return false;
+    }
+
+    // Tanda tangan atas (iv + ciphertext) untuk mencegah pemalsuan
+    $hmac = hash_hmac('sha256', $iv . $ciphertext, $macKey, true);
+
+    // Gabung: iv(16) + ciphertext + hmac(32), lalu base64 supaya aman dikirim
+    return base64_encode($iv . $ciphertext . $hmac);
+}
+
+function decryptData($encoded, $publicKey)
+{
+    $cipher = 'AES-256-CBC';
+
+    $encKey = hash('sha256', 'enc' . $publicKey, true);
+    $macKey = hash('sha256', 'mac' . $publicKey, true);
+
+    $raw = base64_decode((string) $encoded, true);
+    if ($raw === false || strlen($raw) < 48) { // minimal 16 (iv) + 32 (hmac)
+        return false;
+    }
+
+    $iv         = substr($raw, 0, 16);
+    $hmac       = substr($raw, -32);
+    $ciphertext = substr($raw, 16, strlen($raw) - 48);
+
+    // Periksa tanda tangan dulu SEBELUM dekripsi
+    $calc = hash_hmac('sha256', $iv . $ciphertext, $macKey, true);
+    if (!hash_equals($calc, $hmac)) {
+        return false; // data diubah / kunci salah
+    }
+
+    return openssl_decrypt($ciphertext, $cipher, $encKey, OPENSSL_RAW_DATA, $iv);
+}
+
+if (!function_exists('hash_equals')) {
+    function hash_equals($known, $user)
+    {
+        $known = (string) $known;
+        $user  = (string) $user;
+        if (strlen($known) !== strlen($user)) {
+            return false;
+        }
+        $result = 0;
+        for ($i = 0; $i < strlen($known); $i++) {
+            $result |= ord($known[$i]) ^ ord($user[$i]);
+        }
+        return $result === 0;
+    }
+}
+
 function checkAllowedIps($feat = ""){
     $CI = &get_instance();
 
@@ -504,7 +581,7 @@ function checkAllowedIps($feat = ""){
 
     foreach (TTE_ALLOWED_IPS as $aturan) {
         if (matchClient($ipPemanggil, $appPemanggil, trim($aturan))) {   // [BARU] matchClient
-            return; // diizinkan
+            return true; // diizinkan
         }
     }
 
@@ -533,6 +610,84 @@ function matchClient($ip, $app, $aturan){
     }
 
     return matchIps($ip, implode('/', $bagian));
+}
+
+function validateToken($feat = "")
+{
+    date_default_timezone_set("Asia/Singapore");
+
+    $CI = &get_instance();
+    $params = ($CI->post());
+
+    if(!$params['public_key']){
+        $CI->response(['code' => 400, 'error' => 'Public Key di request body tidak ada'], 400);
+        return false;
+    }
+
+    if(!$params['data']){
+        $CI->response(['code' => 400, 'error' => 'Data di request body tidak ada'], 400);
+        return false;
+    }
+
+    // Ambil token dari header (FALSE = tanpa XSS clean, supaya base64 tidak rusak)
+    $token = trim((string) $CI->input->get_request_header('X-Auth-Token', FALSE));
+    if ($token === '') {
+        $token = isset($_SERVER['HTTP_X_AUTH_TOKEN']) ? trim($_SERVER['HTTP_X_AUTH_TOKEN']) : '';
+    }
+    if ($token === '') {
+        $CI->response(['code' => 400, 'error' => 'Token tidak ada'], 400);
+        return false;
+    }
+
+    // Decrypt
+    $plain = decryptData($token, $params['public_key']);
+    if ($plain === false) {
+        $CI->response(['code' => 400, 'error' => 'Token tidak valid'], 400);
+        return false;
+    }
+
+    // --- Langkah 1: pecah by ";" — harus minimal 3 bagian ---
+    $parts = explode(';', $plain);
+    if (count($parts) < 3) {
+        $CI->response(['code' => 400, 'error' => 'Format token tidak lengkap'], 400);
+        return false;
+    }
+
+    $publicKey = $parts[0];
+    $tokenDate = $parts[1];
+    $secretKey = $parts[2];
+
+    // --- Langkah 2: cek umur token (maksimal 5 menit) ---
+    // tokenDate diperlakukan sebagai UTC (lihat catatan timezone)
+    $ts = strtotime($tokenDate . ' UTC');
+    if ($ts === false) {
+        $CI->response(['code' => 400, 'error' => 'Tanggal token tidak valid'], 400);
+        return false;
+    }
+    if (abs(time() - $ts) > 300) { // 300 detik = 5 menit
+        $CI->response(['code' => 400, 'error' => 'Inactive token'], 400);
+        return false;
+    }
+
+    // --- Langkah 3: public key & secret key Anda cek sendiri (di luar fungsi,
+    //     memakai secret_key yang dikembalikan di bawah) ---
+    $CI->load->model('general/M_General', 'm_general');
+    $client = $CI->m_general->getOne('t_api_client', 'public_key', $params['public_key'], 1);
+
+    if(!$client){
+        $CI->response(['code' => 403, 'error' => 'Unauthorized Public Key'], 403);
+        return false;
+    }
+
+    if($client['secret_key'] != $secretKey){
+        $CI->response(['code' => 403, 'error' => 'Secret Key not match'], 403);
+        return false;
+    }
+
+    if (checkAllowedIps($feat) === true) {
+        return $secretKey;
+    }
+    return $cocok; // false
 }
 
 function matchIps($ip, $aturan){

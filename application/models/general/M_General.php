@@ -16,5 +16,15 @@
             return $this->db->insert_id();
         }
 
+        public function getOne($tableName, $fieldName, $fieldValue, $use_flag_active = 0){
+            $this->db->select('*')
+            ->from($tableName)
+            ->where($fieldName, $fieldValue);
+            if($use_flag_active == 1){
+                $this->db->where('flag_active', $use_flag_active);
+            }
+            return $this->db->get()->row_array();
+        }
+
 	}
 ?>

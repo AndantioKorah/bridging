@@ -4,11 +4,13 @@ use chriskacerguis\RestServer\RestController;
 
 class C_Tte extends RestController
 {
+    public $secretKey;    
+
     public function __construct()
     {
         parent::__construct();
 
-        checkAllowedIps("TTE");
+        $this->secretKey = validateToken("TTE");
     }
 
     public function fetch_post(){
@@ -28,7 +30,13 @@ class C_Tte extends RestController
 
     public function verifPdf_post(){
         $params = ($this->post());
-        $response = ($this->ttelib->verifPdf($params));
-        $this->response(json_decode($response), 200);
+
+        $fileurl = decryptData($params['data'], $this->secretKey);
+
+        $file = convertToBase64($fileurl);
+
+        $response = ($this->ttelib->verifPdf(['file' => $file]));
+        
+        $this->response($response, 200);
     }
 }
