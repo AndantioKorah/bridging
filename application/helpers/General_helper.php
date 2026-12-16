@@ -497,13 +497,13 @@ function decrypt_custom($encrypted_string) {
     return $plaintext_dec;
 }
 
-function encryptData($plaintext, $publicKey)
+function encryptData($plaintext, $encryptKey)
 {
     $cipher = 'AES-256-CBC';
 
-    // Turunkan dua kunci berbeda dari $publicKey: satu untuk enkripsi, satu untuk HMAC
-    $encKey = hash('sha256', 'enc' . $publicKey, true); // 32 byte (AES-256)
-    $macKey = hash('sha256', 'mac' . $publicKey, true);
+    // Turunkan dua kunci berbeda dari $encryptKey: satu untuk enkripsi, satu untuk HMAC
+    $encKey = hash('sha256', 'enc' . $encryptKey, true); // 32 byte (AES-256)
+    $macKey = hash('sha256', 'mac' . $encryptKey, true);
 
     // IV acak 16 byte (openssl_random_pseudo_bytes ada sejak PHP 5)
     $iv = openssl_random_pseudo_bytes(16);
@@ -526,12 +526,12 @@ function encryptData($plaintext, $publicKey)
     return base64_encode($iv . $ciphertext . $hmac);
 }
 
-function decryptData($encoded, $publicKey)
+function decryptData($encoded, $encryptKey)
 {
     $cipher = 'AES-256-CBC';
 
-    $encKey = hash('sha256', 'enc' . $publicKey, true);
-    $macKey = hash('sha256', 'mac' . $publicKey, true);
+    $encKey = hash('sha256', 'enc' . $encryptKey, true);
+    $macKey = hash('sha256', 'mac' . $encryptKey, true);
 
     $raw = base64_decode((string) $encoded, true);
     if ($raw === false || strlen($raw) < 48) { // minimal 16 (iv) + 32 (hmac)
@@ -617,6 +617,17 @@ function validateToken($feat = "")
     date_default_timezone_set("Asia/Singapore");
 
     $CI = &get_instance();
+
+    // Ambil token dari header (FALSE = tanpa XSS clean, supaya base64 tidak rusak)
+    $token = trim((string) $CI->input->get_request_header('X-Auth-Token', FALSE));
+    if ($token === '') {
+        $token = isset($_SERVER['HTTP_X_AUTH_TOKEN']) ? trim($_SERVER['HTTP_X_AUTH_TOKEN']) : '';
+    }
+    if ($token === '') {
+        $CI->response(['code' => 400, 'error' => 'Token tidak ada'], 400);
+        return false;
+    }
+
     $params = ($CI->post());
 
     if(!$params['public_key']){
@@ -629,18 +640,17 @@ function validateToken($feat = "")
         return false;
     }
 
-    // Ambil token dari header (FALSE = tanpa XSS clean, supaya base64 tidak rusak)
-    $token = trim((string) $CI->input->get_request_header('X-Auth-Token', FALSE));
-    if ($token === '') {
-        $token = isset($_SERVER['HTTP_X_AUTH_TOKEN']) ? trim($_SERVER['HTTP_X_AUTH_TOKEN']) : '';
-    }
-    if ($token === '') {
-        $CI->response(['code' => 400, 'error' => 'Token tidak ada'], 400);
+    $CI->load->model('general/M_General', 'm_general');
+    $client = $CI->m_general->getOne('t_api_client', 'public_key', $params['public_key'], 1);
+
+    //get data by public_key
+    if(!$client){
+        $CI->response(['code' => 403, 'error' => 'Unauthorized Public Key'], 403);
         return false;
     }
 
     // Decrypt
-    $plain = decryptData($token, $params['public_key']);
+    $plain = decryptData($token, $client['secret_key']);
     if ($plain === false) {
         $CI->response(['code' => 400, 'error' => 'Token tidak valid'], 400);
         return false;
@@ -668,22 +678,7 @@ function validateToken($feat = "")
         $CI->response(['code' => 400, 'error' => 'Inactive token'], 400);
         return false;
     }
-
-    // --- Langkah 3: public key & secret key Anda cek sendiri (di luar fungsi,
-    //     memakai secret_key yang dikembalikan di bawah) ---
-    $CI->load->model('general/M_General', 'm_general');
-    $client = $CI->m_general->getOne('t_api_client', 'public_key', $params['public_key'], 1);
-
-    if(!$client){
-        $CI->response(['code' => 403, 'error' => 'Unauthorized Public Key'], 403);
-        return false;
-    }
-
-    if($client['secret_key'] != $secretKey){
-        $CI->response(['code' => 403, 'error' => 'Secret Key not match'], 403);
-        return false;
-    }
-
+    
     if (checkAllowedIps($feat) === true) {
         return $secretKey;
     }
