@@ -25,8 +25,13 @@ class C_Tte extends CustomRestController
     public function signPdfNikPass_post(){
         $params = ($this->post());
         $response = ($this->ttelib->signPdfNikPass($params));
-        $resp = json_decode($response, true);
-        $this->response(json_decode($response), isset($resp['status']) ? $resp['status'] : 200);
+        $this->response(json_decode($response['data'], true), $response['code']);
+    }
+
+    public function checkStatusUser_post(){
+        $params = ($this->post());
+        $response = ($this->ttelib->checkStatusUser($params));
+        $this->response($response['data'], $response['code']);
     }
 
     public function verifPdf_post(){

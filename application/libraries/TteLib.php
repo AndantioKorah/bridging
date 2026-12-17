@@ -64,6 +64,19 @@ class Ttelib{
         ]);
     }
 
+    public function checkStatusUser($data){
+        $hash = $this->hash();
+        $url = $hash['url'].'api/v2/user/check/status';
+
+        return $this->postCurl([
+            'url' => $url,
+            'data' => $data,
+            'method' => 'POST',
+            'username' => $hash['username'],
+            'password' => $hash['password']
+        ]);
+    }
+
     public function saveLog($data){
         $this->tte->general->insert('t_log_tte', $data);
     }
@@ -78,7 +91,7 @@ class Ttelib{
         
         $request_json = json_encode($params['data'], JSON_UNESCAPED_SLASHES); 
         $curl = curl_init();
-        // dd(json_encode($data));
+        // dd(($request_json));
         curl_setopt_array($curl, array(
         CURLOPT_URL => $params['url'],
         CURLOPT_SSL_VERIFYHOST => false,
