@@ -37,8 +37,7 @@ class C_Tte extends CustomRestController
         $file = convertToBase64($fileurl);
 
         $response = ($this->ttelib->verifPdf(['file' => $file]));
-        
-        $resp = json_decode($response, true);
-        $this->response($response, isset($resp['status']) ? $resp['status'] : 200);
+
+        $this->response($response['data'], $response['code']);
     }
 }

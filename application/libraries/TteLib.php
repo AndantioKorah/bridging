@@ -77,12 +77,10 @@ class Ttelib{
         // unset($data['table_ref']);
         
         $request_json = json_encode($params['data'], JSON_UNESCAPED_SLASHES); 
-        
         $curl = curl_init();
-        $url = $params['url'];
         // dd(json_encode($data));
         curl_setopt_array($curl, array(
-        CURLOPT_URL => $url,
+        CURLOPT_URL => $params['url'],
         CURLOPT_SSL_VERIFYHOST => false,
         CURLOPT_SSL_VERIFYPEER => false,
         CURLOPT_RETURNTRANSFER => true,
@@ -100,10 +98,20 @@ class Ttelib{
             ),
         ));
 
+        $resp = null;
+
         $response = curl_exec($curl);
+
+        $resp['code'] = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        
+        $resp['data'] = $response;
+        if($resp['code'] == 200){
+            $resp['data'] = json_decode($response, true);
+        }
+
         $err = curl_error($curl);
         if($err){
-            $response = $err;
+            $resp['err'] = $err;
         }
         
         // curl_close($curl);
@@ -118,7 +126,7 @@ class Ttelib{
         //     'state' => $this->STATE,
         // ]);
 
-        return $response;
+        return $resp;
     }
 
 }
